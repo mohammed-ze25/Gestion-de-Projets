@@ -1,0 +1,343 @@
+@model GestionProjets.Models.Projet
+@{
+    ViewData["Title"] = "Détails du Projet";
+}
+
+<div class="row mb-3">
+    <div class="col-md-8">
+        <h1>
+            <i class="bi bi-folder-open"></i> @Model.Nom
+        </h1>
+    </div>
+    <div class="col-md-4 text-end">
+        <div class="btn-group" role="group">
+            <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-warning">
+                <i class="bi bi-pencil"></i> Modifier
+            </a>
+            <a asp-action="Delete" asp-route-id="@Model.Id" class="btn btn-danger">
+                <i class="bi bi-trash"></i> Supprimer
+            </a>
+            <a asp-action="Index" class="btn btn-secondary">
+                <i class="bi bi-arrow-left"></i> Retour
+            </a>
+        </div>
+    </div>
+</div>
+
+<!-- Informations du projet -->
+<div class="row mb-4">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header bg-light">
+                <h5 class="mb-0">Informations du Projet</h5>
+            </div>
+            <div class="card-body">
+                <dl class="row">
+                    <dt class="col-sm-4">Description</dt>
+                    <dd class="col-sm-8">@(Model.Description ?? "Aucune description")</dd>
+                    
+                    <dt class="col-sm-4">Chef de projet</dt>
+                    <dd class="col-sm-8">
+                        @if (Model.ChefProjet != null)
+                        {
+                            <a asp-controller="Membres" asp-action="Details" asp-route-id="@Model.ChefProjetId">
+                                <i class="bi bi-person"></i> @Model.ChefProjet.NomComplet
+                            </a>
+                            <br>
+                            <small class="text-muted">@Model.ChefProjet.Email</small>
+                        }
+                        else
+                        {
+                            <span class="text-muted">Non assigné</span>
+                        }
+                    </dd>
+                    
+                    <dt class="col-sm-4">Date de début</dt>
+                    <dd class="col-sm-8">@Model.DateDebut.ToString("dd MMMM yyyy")</dd>
+                    
+                    <dt class="col-sm-4">Date de fin prévue</dt>
+                    <dd class="col-sm-8">
+                        @if (Model.DateFinPrevue.HasValue)
+                        {
+                            @Model.DateFinPrevue.Value.ToString("dd MMMM yyyy")
+                            @if (Model.EstEnRetard)
+                            {
+                                <span class="badge bg-danger ms-2">
+                                    <i class="bi bi-exclamation-triangle"></i> En retard
+                                </span>
+                            }
+                        }
+                        else
+                        {
+                            <span class="text-muted">Non définie</span>
+                        }
+                    </dd>
+                    
+                    <dt class="col-sm-4">Budget</dt>
+                    <dd class="col-sm-8">
+                        @if (Model.Budget.HasValue)
+                        {
+                            @Model.Budget.Value.ToString("N2") <text> DH</text>
+                        }
+                        else
+                        {
+                            <span class="text-muted">Non défini</span>
+                        }
+                    </dd>
+                    
+                    <dt class="col-sm-4">Statut</dt>
+                    <dd class="col-sm-8">
+                        <span class="badge @GetStatutClass(Model.Statut) fs-6">
+                            @Model.Statut
+                        </span>
+                    </dd>
+                    
+                    <dt class="col-sm-4">Date de création</dt>
+                    <dd class="col-sm-8">@Model.DateCreation.ToString("dd MMMM yyyy à HH:mm")</dd>
+                </dl>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Indicateurs -->
+    <div class="col-md-4">
+        <div class="card mb-3">
+            <div class="card-header bg-light">
+                <h5 class="mb-0">Avancement</h5>
+            </div>
+            <div class="card-body text-center">
+                <div class="mb-3">
+                    <div class="progress" style="height: 30px;">
+                        <div class="progress-bar @(Model.PourcentageAvancement == 100 ? "bg-success" : "bg-primary")" 
+                             role="progressbar" 
+                             style="width: @Model.PourcentageAvancement%"
+                             aria-valuenow="@Model.PourcentageAvancement" 
+                             aria-valuemin="0" 
+                             aria-valuemax="100">
+                            <strong>@Model.PourcentageAvancement.ToString("F0")%</strong>
+                        </div>
+                    </div>
+                </div>
+                <h2 class="mb-0">@Model.NombreTachesTerminees / @Model.NombreTaches</h2>
+                <p class="text-muted mb-0">tâches terminées</p>
+            </div>
+        </div>
+        
+        <div class="card">
+            <div class="card-header bg-light">
+                <h5 class="mb-0">Statistiques</h5>
+            </div>
+            <div class="card-body">
+                <div class="d-flex justify-content-between mb-2">
+                    <span>Tâches totales</span>
+                    <strong>@Model.NombreTaches</strong>
+                </div>
+                <div class="d-flex justify-content-between mb-2">
+                    <span>Terminées</span>
+                    <strong class="text-success">@Model.NombreTachesTerminees</strong>
+                </div>
+                <div class="d-flex justify-content-between mb-2">
+                    <span>En cours</span>
+                    <strong class="text-primary">
+                        @Model.Taches.Count(t => t.Statut == GestionProjets.Models.Enums.StatutTache.EnCours)
+                    </strong>
+                </div>
+                <div class="d-flex justify-content-between mb-2">
+                    <span>À faire</span>
+                    <strong class="text-secondary">
+                        @Model.Taches.Count(t => t.Statut == GestionProjets.Models.Enums.StatutTache.AFaire)
+                    </strong>
+                </div>
+                <div class="d-flex justify-content-between">
+                    <span>En retard</span>
+                    <strong class="text-danger">
+                        @Model.Taches.Count(t => t.EstEnRetard)
+                    </strong>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Section Tâches -->
+<div class="card">
+    <div class="card-header bg-light d-flex justify-content-between align-items-center">
+        <h5 class="mb-0">
+            <i class="bi bi-list-check"></i> Tâches du Projet
+        </h5>
+        <a asp-controller="Taches" asp-action="Create" asp-route-projetId="@Model.Id" 
+           class="btn btn-sm btn-primary">
+            <i class="bi bi-plus-circle"></i> Ajouter une tâche
+        </a>
+    </div>
+    <div class="card-body">
+        @if (Model.Taches.Any())
+        {
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead>
+                        <tr>
+                            <th style="width: 40px;"></th>
+                            <th>Titre</th>
+                            <th>Assigné à</th>
+                            <th>Échéance</th>
+                            <th>Priorité</th>
+                            <th>Statut</th>
+                            <th class="text-end">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var tache in Model.Taches.OrderBy(t => t.DateEcheance))
+                        {
+                            <tr class="@(tache.EstEnRetard ? "table-danger" : tache.EstTerminee ? "table-success" : "")">
+                                <td>
+                                    <input type="checkbox" 
+                                           class="form-check-input toggle-terminee" 
+                                           data-tache-id="@tache.Id"
+                                           @(tache.EstTerminee ? "checked" : "")>
+                                </td>
+                                <td>
+                                    <strong class="@(tache.EstTerminee ? "text-decoration-line-through text-muted" : "")">
+                                        @tache.Titre
+                                    </strong>
+                                    @if (tache.EstEnRetard)
+                                    {
+                                        <br><small class="text-danger">
+                                            <i class="bi bi-exclamation-triangle"></i> En retard
+                                        </small>
+                                    }
+                                </td>
+                                <td>
+                                    @if (tache.Membre != null)
+                                    {
+                                        <a asp-controller="Membres" asp-action="Details" asp-route-id="@tache.MembreId">
+                                            @tache.Membre.NomComplet
+                                        </a>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted">Non assignée</span>
+                                    }
+                                </td>
+                                <td>
+                                    @if (tache.DateEcheance.HasValue)
+                                    {
+                                        @tache.DateEcheance.Value.ToString("dd/MM/yyyy")
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted">-</span>
+                                    }
+                                </td>
+                                <td>
+                                    <span class="badge @GetPrioriteClass(tache.Priorite)">
+                                        @tache.Priorite
+                                    </span>
+                                </td>
+                                <td>
+                                    <span class="badge @GetStatutTacheClass(tache.Statut)">
+                                        @tache.Statut
+                                    </span>
+                                </td>
+                                <td class="text-end">
+                                    <div class="btn-group btn-group-sm" role="group">
+                                        <a asp-controller="Taches" asp-action="Details" asp-route-id="@tache.Id" 
+                                           class="btn btn-info" title="Détails">
+                                            <i class="bi bi-eye"></i>
+                                        </a>
+                                        <a asp-controller="Taches" asp-action="Edit" asp-route-id="@tache.Id" 
+                                           class="btn btn-warning" title="Modifier">
+                                            <i class="bi bi-pencil"></i>
+                                        </a>
+                                        <a asp-controller="Taches" asp-action="Delete" asp-route-id="@tache.Id" 
+                                           class="btn btn-danger" title="Supprimer">
+                                            <i class="bi bi-trash"></i>
+                                        </a>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+        else
+        {
+            <div class="alert alert-info text-center">
+                <i class="bi bi-info-circle"></i> Aucune tâche pour ce projet. 
+                <a asp-controller="Taches" asp-action="Create" asp-route-projetId="@Model.Id">
+                    Ajoutez la première tâche
+                </a> !
+            </div>
+        }
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function() {
+            // Toggle terminée pour les tâches
+            $('.toggle-terminee').change(function() {
+                const tacheId = $(this).data('tache-id');
+                const checkbox = $(this);
+                
+                $.ajax({
+                    url: '/Taches/ToggleTerminee/' + tacheId,
+                    type: 'POST',
+                    headers: {
+                        'RequestVerificationToken': $('input[name="__RequestVerificationToken"]').val()
+                    },
+                    success: function(response) {
+                        if (response.success) {
+                            // Recharger la page pour mettre à jour les statistiques
+                            location.reload();
+                        }
+                    },
+                    error: function() {
+                        alert('Erreur lors de la mise à jour de la tâche');
+                        checkbox.prop('checked', !checkbox.prop('checked'));
+                    }
+                });
+            });
+        });
+    </script>
+}
+
+@functions {
+    string GetStatutClass(GestionProjets.Models.Enums.StatutProjet statut)
+    {
+        return statut switch
+        {
+            GestionProjets.Models.Enums.StatutProjet.Planification => "bg-secondary",
+            GestionProjets.Models.Enums.StatutProjet.EnCours => "bg-primary",
+            GestionProjets.Models.Enums.StatutProjet.EnPause => "bg-warning text-dark",
+            GestionProjets.Models.Enums.StatutProjet.Termine => "bg-success",
+            GestionProjets.Models.Enums.StatutProjet.Annule => "bg-danger",
+            _ => "bg-secondary"
+        };
+    }
+    
+    string GetPrioriteClass(GestionProjets.Models.Enums.Priorite priorite)
+    {
+        return priorite switch
+        {
+            GestionProjets.Models.Enums.Priorite.Basse => "bg-success",
+            GestionProjets.Models.Enums.Priorite.Moyenne => "bg-warning text-dark",
+            GestionProjets.Models.Enums.Priorite.Haute => "bg-orange text-white",
+            GestionProjets.Models.Enums.Priorite.Critique => "bg-danger",
+            _ => "bg-secondary"
+        };
+    }
+    
+    string GetStatutTacheClass(GestionProjets.Models.Enums.StatutTache statut)
+    {
+        return statut switch
+        {
+            GestionProjets.Models.Enums.StatutTache.AFaire => "bg-secondary",
+            GestionProjets.Models.Enums.StatutTache.EnCours => "bg-primary",
+            GestionProjets.Models.Enums.StatutTache.EnRevue => "bg-info",
+            GestionProjets.Models.Enums.StatutTache.Terminee => "bg-success",
+            _ => "bg-secondary"
+        };
+    }
+}

@@ -1,0 +1,108 @@
+@model GestionProjets.Models.Projet
+@{
+    ViewData["Title"] = "Supprimer le Projet";
+}
+
+<div class="row mb-4">
+    <div class="col-12">
+        <h1 class="text-danger">
+            <i class="bi bi-exclamation-triangle"></i> Supprimer le Projet
+        </h1>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-8 mx-auto">
+        <div class="card border-danger">
+            <div class="card-header bg-danger text-white">
+                <h5 class="mb-0">
+                    <i class="bi bi-trash"></i> Confirmation de suppression
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="alert alert-danger">
+                    <h5>
+                        <i class="bi bi-exclamation-triangle-fill"></i> 
+                        Êtes-vous sûr de vouloir supprimer ce projet ?
+                    </h5>
+                    <p class="mb-0">Cette action est irréversible et supprimera également toutes les tâches associées.</p>
+                </div>
+                
+                <h4 class="mb-3">Informations du projet à supprimer :</h4>
+                
+                <dl class="row">
+                    <dt class="col-sm-4">Nom du projet :</dt>
+                    <dd class="col-sm-8"><strong>@Model.Nom</strong></dd>
+                    
+                    <dt class="col-sm-4">Description :</dt>
+                    <dd class="col-sm-8">@(Model.Description ?? "Aucune description")</dd>
+                    
+                    <dt class="col-sm-4">Chef de projet :</dt>
+                    <dd class="col-sm-8">@(Model.ChefProjet?.NomComplet ?? "Non assigné")</dd>
+                    
+                    <dt class="col-sm-4">Date de début :</dt>
+                    <dd class="col-sm-8">@Model.DateDebut.ToString("dd MMMM yyyy")</dd>
+                    
+                    <dt class="col-sm-4">Date de fin prévue :</dt>
+                    <dd class="col-sm-8">@(Model.DateFinPrevue?.ToString("dd MMMM yyyy") ?? "Non définie")</dd>
+                    
+                    <dt class="col-sm-4">Statut :</dt>
+                    <dd class="col-sm-8">
+                        <span class="badge @GetStatutClass(Model.Statut)">
+                            @Model.Statut
+                        </span>
+                    </dd>
+                    
+                    <dt class="col-sm-4">Nombre de tâches :</dt>
+                    <dd class="col-sm-8">
+                        <strong class="text-danger">@Model.NombreTaches tâche(s)</strong>
+                        @if (Model.NombreTaches > 0)
+                        {
+                            <br>
+                            <small class="text-muted">
+                                (@Model.NombreTachesTerminees terminée(s), 
+                                @(Model.NombreTaches - Model.NombreTachesTerminees) en cours)
+                            </small>
+                        }
+                    </dd>
+                </dl>
+                
+                @if (Model.NombreTaches > 0)
+                {
+                    <div class="alert alert-warning">
+                        <i class="bi bi-exclamation-triangle"></i>
+                        <strong>Attention :</strong> Ce projet contient <strong>@Model.NombreTaches tâche(s)</strong> 
+                        qui seront également supprimée(s) définitivement.
+                    </div>
+                }
+                
+                <form asp-action="Delete" method="post" class="mt-4">
+                    <input type="hidden" asp-for="Id" />
+                    <div class="d-flex justify-content-between">
+                        <a asp-action="Details" asp-route-id="@Model.Id" class="btn btn-secondary btn-lg">
+                            <i class="bi bi-x-circle"></i> Non, annuler
+                        </a>
+                        <button type="submit" class="btn btn-danger btn-lg">
+                            <i class="bi bi-trash-fill"></i> Oui, supprimer définitivement
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@functions {
+    string GetStatutClass(GestionProjets.Models.Enums.StatutProjet statut)
+    {
+        return statut switch
+        {
+            GestionProjets.Models.Enums.StatutProjet.Planification => "bg-secondary",
+            GestionProjets.Models.Enums.StatutProjet.EnCours => "bg-primary",
+            GestionProjets.Models.Enums.StatutProjet.EnPause => "bg-warning text-dark",
+            GestionProjets.Models.Enums.StatutProjet.Termine => "bg-success",
+            GestionProjets.Models.Enums.StatutProjet.Annule => "bg-danger",
+            _ => "bg-secondary"
+        };
+    }
+}

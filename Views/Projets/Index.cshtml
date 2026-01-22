@@ -1,0 +1,155 @@
+@model IEnumerable<GestionProjets.Models.Projet>
+@{
+    ViewData["Title"] = "Liste des Projets";
+}
+
+<div class="row mb-4">
+    <div class="col-md-8">
+        <h1>
+            <i class="bi bi-folder"></i> Projets
+        </h1>
+    </div>
+    <div class="col-md-4 text-end">
+        <a asp-action="Create" class="btn btn-primary">
+            <i class="bi bi-plus-circle"></i> Nouveau Projet
+        </a>
+    </div>
+</div>
+
+<!-- Filtres et recherche -->
+<div class="card mb-4">
+    <div class="card-body">
+        <form asp-action="Index" method="get" class="row g-3">
+            <div class="col-md-4">
+                <label class="form-label">Rechercher</label>
+                <input type="text" name="searchString" value="@ViewData["CurrentFilter"]" 
+                       class="form-control" placeholder="Nom du projet...">
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Statut</label>
+                <select name="statut" class="form-select">
+                    <option value="">Tous les statuts</option>
+                    <option value="0" selected="@(ViewData["CurrentStatut"]?.ToString() == "0")">Planification</option>
+                    <option value="1" selected="@(ViewData["CurrentStatut"]?.ToString() == "1")">En cours</option>
+                    <option value="2" selected="@(ViewData["CurrentStatut"]?.ToString() == "2")">En pause</option>
+                    <option value="3" selected="@(ViewData["CurrentStatut"]?.ToString() == "3")">Terminé</option>
+                    <option value="4" selected="@(ViewData["CurrentStatut"]?.ToString() == "4")">Annulé</option>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Trier par</label>
+                <select name="sortOrder" class="form-select">
+                    <option value="">Nom (A-Z)</option>
+                    <option value="nom_desc">Nom (Z-A)</option>
+                    <option value="Date">Date (Plus ancien)</option>
+                    <option value="date_desc">Date (Plus récent)</option>
+                </select>
+            </div>
+            <div class="col-md-2 d-flex align-items-end">
+                <button type="submit" class="btn btn-primary w-100">
+                    <i class="bi bi-search"></i> Filtrer
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Tableau des projets -->
+@if (Model.Any())
+{
+    <div class="card">
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead>
+                        <tr>
+                            <th>Nom</th>
+                            <th>Chef de projet</th>
+                            <th>Date début</th>
+                            <th>Date fin prévue</th>
+                            <th>Statut</th>
+                            <th>Avancement</th>
+                            <th class="text-end">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var projet in Model)
+                        {
+                            <tr class="@(projet.EstEnRetard ? "table-danger" : "")">
+                                <td>
+                                    <strong>@projet.Nom</strong>
+                                    @if (projet.EstEnRetard)
+                                    {
+                                        <br><small class="text-danger">
+                                            <i class="bi bi-exclamation-triangle"></i> En retard
+                                        </small>
+                                    }
+                                </td>
+                                <td>@(projet.ChefProjet?.NomComplet ?? "Non assigné")</td>
+                                <td>@projet.DateDebut.ToString("dd/MM/yyyy")</td>
+                                <td>@(projet.DateFinPrevue?.ToString("dd/MM/yyyy") ?? "-")</td>
+                                <td>
+                                    <span class="badge @GetStatutClass(projet.Statut)">
+                                        @projet.Statut
+                                    </span>
+                                </td>
+                                <td style="width: 150px;">
+                                    <div class="progress" style="height: 20px;">
+                                        <div class="progress-bar @(projet.PourcentageAvancement == 100 ? "bg-success" : "")" 
+                                             role="progressbar" 
+                                             style="width: @projet.PourcentageAvancement%"
+                                             aria-valuenow="@projet.PourcentageAvancement" 
+                                             aria-valuemin="0" aria-valuemax="100">
+                                            @projet.PourcentageAvancement.ToString("F0")%
+                                        </div>
+                                    </div>
+                                    <small class="text-muted">
+                                        @projet.NombreTachesTerminees / @projet.NombreTaches tâches
+                                    </small>
+                                </td>
+                                <td class="text-end">
+                                    <div class="btn-group" role="group">
+                                        <a asp-action="Details" asp-route-id="@projet.Id" 
+                                           class="btn btn-sm btn-info" title="Détails">
+                                            <i class="bi bi-eye"></i>
+                                        </a>
+                                        <a asp-action="Edit" asp-route-id="@projet.Id" 
+                                           class="btn btn-sm btn-warning" title="Modifier">
+                                            <i class="bi bi-pencil"></i>
+                                        </a>
+                                        <a asp-action="Delete" asp-route-id="@projet.Id" 
+                                           class="btn btn-sm btn-danger" title="Supprimer">
+                                            <i class="bi bi-trash"></i>
+                                        </a>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+}
+else
+{
+    <div class="alert alert-info">
+        <i class="bi bi-info-circle"></i> Aucun projet trouvé. 
+        <a asp-action="Create">Créez votre premier projet</a> !
+    </div>
+}
+
+@functions {
+    string GetStatutClass(GestionProjets.Models.Enums.StatutProjet statut)
+    {
+        return statut switch
+        {
+            GestionProjets.Models.Enums.StatutProjet.Planification => "bg-secondary",
+            GestionProjets.Models.Enums.StatutProjet.EnCours => "bg-primary",
+            GestionProjets.Models.Enums.StatutProjet.EnPause => "bg-warning text-dark",
+            GestionProjets.Models.Enums.StatutProjet.Termine => "bg-success",
+            GestionProjets.Models.Enums.StatutProjet.Annule => "bg-danger",
+            _ => "bg-secondary"
+        };
+    }
+}
