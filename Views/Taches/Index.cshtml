@@ -1,0 +1,223 @@
+@model IEnumerable<GestionProjets.Models.Tache>
+@{
+    ViewData["Title"] = "Liste des Tâches";
+}
+
+<div class="row mb-4">
+    <div class="col-md-8">
+        <h1>
+            <i class="bi bi-list-check"></i> Tâches
+        </h1>
+    </div>
+    <div class="col-md-4 text-end">
+        <a asp-action="Create" class="btn btn-primary">
+            <i class="bi bi-plus-circle"></i> Nouvelle Tâche
+        </a>
+    </div>
+</div>
+
+<!-- Filtres et recherche -->
+<div class="card mb-4">
+    <div class="card-body">
+        <form asp-action="Index" method="get" class="row g-3">
+            <div class="col-md-3">
+                <label class="form-label">Rechercher</label>
+                <input type="text" name="searchString" value="@ViewData["CurrentFilter"]" 
+                       class="form-control" placeholder="Titre de la tâche...">
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Projet</label>
+                <select name="projetId" class="form-select" asp-items="ViewBag.ProjetId">
+                    <option value="">Tous les projets</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">Membre</label>
+                <select name="membreId" class="form-select" asp-items="ViewBag.MembreId">
+                    <option value="">Tous</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">Statut</label>
+                <select name="statut" class="form-select">
+                    <option value="">Tous</option>
+                    <option value="0">À faire</option>
+                    <option value="1">En cours</option>
+                    <option value="2">En revue</option>
+                    <option value="3">Terminée</option>
+                </select>
+            </div>
+            <div class="col-md-2 d-flex align-items-end">
+                <button type="submit" class="btn btn-primary w-100">
+                    <i class="bi bi-search"></i> Filtrer
+                </button>
+            </div>
+        </form>
+        <div class="form-check mt-2">
+            <input class="form-check-input" type="checkbox" name="enRetard" id="enRetard" value="true">
+            <label class="form-check-label text-danger" for="enRetard">
+                <i class="bi bi-exclamation-triangle"></i> Afficher uniquement les tâches en retard
+            </label>
+        </div>
+    </div>
+</div>
+
+<!-- Tableau des tâches -->
+@if (Model.Any())
+{
+    <div class="card">
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead>
+                        <tr>
+                            <th style="width: 40px;"></th>
+                            <th>Titre</th>
+                            <th>Projet</th>
+                            <th>Assigné à</th>
+                            <th>Échéance</th>
+                            <th>Priorité</th>
+                            <th>Statut</th>
+                            <th class="text-end">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var tache in Model)
+                        {
+                            <tr class="@(tache.EstEnRetard ? "table-danger" : tache.EstTerminee ? "table-success" : "")">
+                                <td>
+                                    <input type="checkbox" 
+                                           class="form-check-input toggle-terminee" 
+                                           data-tache-id="@tache.Id"
+                                           @(tache.EstTerminee ? "checked" : "")>
+                                </td>
+                                <td>
+                                    <strong class="@(tache.EstTerminee ? "text-decoration-line-through text-muted" : "")">
+                                        @tache.Titre
+                                    </strong>
+                                    @if (tache.EstEnRetard)
+                                    {
+                                        <br><small class="text-danger">
+                                            <i class="bi bi-exclamation-triangle"></i> En retard
+                                        </small>
+                                    }
+                                </td>
+                                <td>
+                                    <a asp-controller="Projets" asp-action="Details" asp-route-id="@tache.ProjetId">
+                                        @tache.Projet?.Nom
+                                    </a>
+                                </td>
+                                <td>
+                                    @if (tache.Membre != null)
+                                    {
+                                        <a asp-controller="Membres" asp-action="Details" asp-route-id="@tache.MembreId">
+                                            @tache.Membre.NomComplet
+                                        </a>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted">Non assignée</span>
+                                    }
+                                </td>
+                                <td>
+                                    @if (tache.DateEcheance.HasValue)
+                                    {
+                                        @tache.DateEcheance.Value.ToString("dd/MM/yyyy")
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted">-</span>
+                                    }
+                                </td>
+                                <td>
+                                    <span class="badge @GetPrioriteClass(tache.Priorite)">
+                                        @tache.Priorite
+                                    </span>
+                                </td>
+                                <td>
+                                    <span class="badge @GetStatutTacheClass(tache.Statut)">
+                                        @tache.Statut
+                                    </span>
+                                </td>
+                                <td class="text-end">
+                                    <div class="btn-group" role="group">
+                                        <a asp-action="Details" asp-route-id="@tache.Id" 
+                                           class="btn btn-sm btn-info" title="Détails">
+                                            <i class="bi bi-eye"></i>
+                                        </a>
+                                        <a asp-action="Edit" asp-route-id="@tache.Id" 
+                                           class="btn btn-sm btn-warning" title="Modifier">
+                                            <i class="bi bi-pencil"></i>
+                                        </a>
+                                        <a asp-action="Delete" asp-route-id="@tache.Id" 
+                                           class="btn btn-sm btn-danger" title="Supprimer">
+                                            <i class="bi bi-trash"></i>
+                                        </a>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+}
+else
+{
+    <div class="alert alert-info">
+        <i class="bi bi-info-circle"></i> Aucune tâche trouvée. 
+        <a asp-action="Create">Créez votre première tâche</a> !
+    </div>
+}
+
+@section Scripts {
+    <script>
+        $(document).ready(function() {
+            $('.toggle-terminee').change(function() {
+                const tacheId = $(this).data('tache-id');
+                const checkbox = $(this);
+                
+                $.ajax({
+                    url: '/Taches/ToggleTerminee/' + tacheId,
+                    type: 'POST',
+                    success: function(response) {
+                        if (response.success) {
+                            location.reload();
+                        }
+                    },
+                    error: function() {
+                        alert('Erreur lors de la mise à jour');
+                        checkbox.prop('checked', !checkbox.prop('checked'));
+                    }
+                });
+            });
+        });
+    </script>
+}
+
+@functions {
+    string GetPrioriteClass(GestionProjets.Models.Enums.Priorite priorite)
+    {
+        return priorite switch
+        {
+            GestionProjets.Models.Enums.Priorite.Basse => "bg-success",
+            GestionProjets.Models.Enums.Priorite.Moyenne => "bg-warning text-dark",
+            GestionProjets.Models.Enums.Priorite.Haute => "bg-orange text-white",
+            GestionProjets.Models.Enums.Priorite.Critique => "bg-danger",
+            _ => "bg-secondary"
+        };
+    }
+    
+    string GetStatutTacheClass(GestionProjets.Models.Enums.StatutTache statut)
+    {
+        return statut switch
+        {
+            GestionProjets.Models.Enums.StatutTache.AFaire => "bg-secondary",
+            GestionProjets.Models.Enums.StatutTache.EnCours => "bg-primary",
+            GestionProjets.Models.Enums.StatutTache.EnRevue => "bg-info",
+            GestionProjets.Models.Enums.StatutTache.Terminee => "bg-success",
+            _ => "bg-secondary"
+        };
+    }
+}

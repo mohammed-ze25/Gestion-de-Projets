@@ -1,0 +1,137 @@
+@model GestionProjets.Models.Tache
+@{
+    ViewData["Title"] = "Créer une Tâche";
+}
+
+<div class="row mb-4">
+    <div class="col-12">
+        <h1>
+            <i class="bi bi-plus-circle"></i> Créer une Nouvelle Tâche
+        </h1>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-body">
+                <form asp-action="Create" method="post">
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+                    
+                    <div class="mb-3">
+                        <label asp-for="Titre" class="form-label"></label>
+                        <input asp-for="Titre" class="form-control" placeholder="Ex: Développer la page d'accueil" />
+                        <span asp-validation-for="Titre" class="text-danger"></span>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label asp-for="Description" class="form-label"></label>
+                        <textarea asp-for="Description" class="form-control" rows="4" 
+                                  placeholder="Description détaillée de la tâche..."></textarea>
+                        <span asp-validation-for="Description" class="text-danger"></span>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="ProjetId" class="form-label"></label>
+                            <select asp-for="ProjetId" class="form-select" asp-items="ViewBag.ProjetId">
+                                <option value="">-- Sélectionner un projet --</option>
+                            </select>
+                            <span asp-validation-for="ProjetId" class="text-danger"></span>
+                        </div>
+                        
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="MembreId" class="form-label"></label>
+                            <select asp-for="MembreId" class="form-select" asp-items="ViewBag.MembreId">
+                                <option value="">-- Non assignée --</option>
+                            </select>
+                            <span asp-validation-for="MembreId" class="text-danger"></span>
+                        </div>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="DateEcheance" class="form-label"></label>
+                            <input asp-for="DateEcheance" type="date" class="form-control" />
+                            <span asp-validation-for="DateEcheance" class="text-danger"></span>
+                        </div>
+                        
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="Priorite" class="form-label"></label>
+                            <select asp-for="Priorite" class="form-select">
+                                <option value="1">Basse</option>
+                                <option value="2" selected>Moyenne</option>
+                                <option value="3">Haute</option>
+                                <option value="4">Critique</option>
+                            </select>
+                            <span asp-validation-for="Priorite" class="text-danger"></span>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label asp-for="Statut" class="form-label"></label>
+                        <select asp-for="Statut" class="form-select">
+                            <option value="0" selected>À faire</option>
+                            <option value="1">En cours</option>
+                            <option value="2">En revue</option>
+                        </select>
+                        <span asp-validation-for="Statut" class="text-danger"></span>
+                    </div>
+                    
+                    <div class="d-flex justify-content-between mt-4">
+                        <a asp-action="Index" class="btn btn-secondary">
+                            <i class="bi bi-x-circle"></i> Annuler
+                        </a>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-save"></i> Enregistrer
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-4">
+        <div class="card bg-light">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="bi bi-info-circle"></i> Informations
+                </h5>
+            </div>
+            <div class="card-body">
+                <h6>Priorités :</h6>
+                <ul class="list-unstyled small">
+                    <li class="mb-2">
+                        <span class="badge bg-success">Basse</span>
+                        <br>Tâche non urgente
+                    </li>
+                    <li class="mb-2">
+                        <span class="badge bg-warning text-dark">Moyenne</span>
+                        <br>Tâche normale
+                    </li>
+                    <li class="mb-2">
+                        <span class="badge bg-orange text-white">Haute</span>
+                        <br>Tâche importante
+                    </li>
+                    <li class="mb-2">
+                        <span class="badge bg-danger">Critique</span>
+                        <br>Tâche urgente et importante
+                    </li>
+                </ul>
+                
+                <hr>
+                
+                <h6>Conseils :</h6>
+                <ul class="small">
+                    <li>Choisissez un titre clair et précis</li>
+                    <li>Assignez la tâche à un membre pour un meilleur suivi</li>
+                    <li>Définissez une échéance réaliste</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+}

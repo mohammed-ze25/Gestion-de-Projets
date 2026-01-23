@@ -59,6 +59,26 @@ namespace GestionProjets.Controllers
             return View(await taches.OrderBy(t => t.DateEcheance).ToListAsync());
         }
 
+        public async Task<IActionResult> Details(int? id)
+        {
+            if (id == null)
+            {
+                return NotFound();
+            }
+
+            var tache = await _context.Taches
+                .Include(t => t.Projet)
+                .Include(t => t.Membre)
+                .FirstOrDefaultAsync(m => m.Id == id);
+
+            if (tache == null)
+            {
+                return NotFound();
+            }
+
+            return View(tache);
+        }
+
         // GET: Taches/Create
         public IActionResult Create(int? projetId)
         {
@@ -93,7 +113,115 @@ namespace GestionProjets.Controllers
             return View(tache);
         }
 
-        // POST: Taches/ToggleTerminee
+        // GET: Taches/Edit/5
+        public async Task<IActionResult> Edit(int? id)
+        {
+            if (id == null)
+            {
+                return NotFound();
+            }
+
+            var tache = await _context.Taches
+                .Include(t => t.Projet)
+                .FirstOrDefaultAsync(t => t.Id == id);
+
+            if (tache == null)
+            {
+                return NotFound();
+            }
+
+            ViewData["ProjetId"] = new SelectList(_context.Projets, "Id", "Nom", tache.ProjetId);
+            ViewData["MembreId"] = new SelectList(_context.Membres.Where(m => m.EstActif), "Id", "NomComplet", tache.MembreId);
+            return View(tache);
+        }
+
+        // POST: Taches/Edit/5
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> Edit(int id, [Bind("Id,Titre,Description,ProjetId,MembreId,DateEcheance,Priorite,Statut,EstTerminee,DateCreation")] Tache tache)
+        {
+            if (id != tache.Id)
+            {
+                return NotFound();
+            }
+
+            if (ModelState.IsValid)
+            {
+                try
+                {
+                    // Synchroniser EstTerminee avec Statut
+                    if (tache.EstTerminee && tache.Statut != StatutTache.Terminee)
+                    {
+                        tache.Statut = StatutTache.Terminee;
+                    }
+                    else if (!tache.EstTerminee && tache.Statut == StatutTache.Terminee)
+                    {
+                        tache.Statut = StatutTache.EnCours;
+                    }
+
+                    _context.Update(tache);
+                    await _context.SaveChangesAsync();
+                    TempData["Success"] = "Tâche modifiée avec succès!";
+                    return RedirectToAction(nameof(Details), new { id = tache.Id });
+                }
+                catch (DbUpdateConcurrencyException)
+                {
+                    if (!TacheExists(tache.Id))
+                    {
+                        return NotFound();
+                    }
+                    else
+                    {
+                        throw;
+                    }
+                }
+            }
+
+            ViewData["ProjetId"] = new SelectList(_context.Projets, "Id", "Nom", tache.ProjetId);
+            ViewData["MembreId"] = new SelectList(_context.Membres.Where(m => m.EstActif), "Id", "NomComplet", tache.MembreId);
+            return View(tache);
+        }
+
+        // GET: Taches/Delete/5
+        public async Task<IActionResult> Delete(int? id)
+        {
+            if (id == null)
+            {
+                return NotFound();
+            }
+
+            var tache = await _context.Taches
+                .Include(t => t.Projet)
+                .Include(t => t.Membre)
+                .FirstOrDefaultAsync(m => m.Id == id);
+
+            if (tache == null)
+            {
+                return NotFound();
+            }
+
+            return View(tache);
+        }
+
+        // POST: Taches/Delete/5
+        [HttpPost, ActionName("Delete")]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> DeleteConfirmed(int id)
+        {
+            var tache = await _context.Taches.FindAsync(id);
+            if (tache != null)
+            {
+                var projetId = tache.ProjetId;
+                _context.Taches.Remove(tache);
+                await _context.SaveChangesAsync();
+                TempData["Success"] = "Tâche supprimée avec succès!";
+                return RedirectToAction("Details", "Projets", new { id = projetId });
+            }
+
+            return RedirectToAction(nameof(Index));
+        }
+
+        // POST: Taches/ToggleTerminee/5
         [HttpPost]
         public async Task<IActionResult> ToggleTerminee(int id)
         {
@@ -111,6 +239,9 @@ namespace GestionProjets.Controllers
             return Json(new { success = true, estTerminee = tache.EstTerminee });
         }
 
-        // Autres actions (Details, Edit, Delete) similaires au pattern de ProjetsController
+        private bool TacheExists(int id)
+        {
+            return _context.Taches.Any(e => e.Id == id);
+        }
     }
 }
