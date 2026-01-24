@@ -3,7 +3,6 @@ using System.ComponentModel.DataAnnotations.Schema;
 
 namespace GestionProjets.Models
 {
-    [Table("MembreEquipes")]
     public class MembreEquipe
     {
         public int Id { get; set; }

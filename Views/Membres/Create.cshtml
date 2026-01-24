@@ -1,0 +1,129 @@
+@model GestionProjets.Models.MembreEquipe
+@{
+    ViewData["Title"] = "Ajouter un Membre";
+}
+
+<div class="row mb-4">
+    <div class="col-12">
+        <h1>
+            <i class="bi bi-person-plus"></i> Ajouter un Nouveau Membre
+        </h1>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-body">
+                <form asp-action="Create" method="post">
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+                    
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="Nom" class="form-label"></label>
+                            <input asp-for="Nom" class="form-control" placeholder="Ex: Alami" />
+                            <span asp-validation-for="Nom" class="text-danger"></span>
+                        </div>
+                        
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="Prenom" class="form-label"></label>
+                            <input asp-for="Prenom" class="form-control" placeholder="Ex: Ahmed" />
+                            <span asp-validation-for="Prenom" class="text-danger"></span>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label asp-for="Email" class="form-label"></label>
+                        <div class="input-group">
+                            <span class="input-group-text">
+                                <i class="bi bi-envelope"></i>
+                            </span>
+                            <input asp-for="Email" type="email" class="form-control" 
+                                   placeholder="ahmed.alami@example.com" />
+                        </div>
+                        <span asp-validation-for="Email" class="text-danger"></span>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label asp-for="Poste" class="form-label"></label>
+                        <input asp-for="Poste" class="form-control" 
+                               placeholder="Ex: Développeur Full-Stack, Designer UI/UX..." />
+                        <span asp-validation-for="Poste" class="text-danger"></span>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label asp-for="PhotoUrl" class="form-label"></label>
+                        <div class="input-group">
+                            <span class="input-group-text">
+                                <i class="bi bi-image"></i>
+                            </span>
+                            <input asp-for="PhotoUrl" type="url" class="form-control" 
+                                   placeholder="https://exemple.com/photo.jpg" />
+                        </div>
+                        <span asp-validation-for="PhotoUrl" class="text-danger"></span>
+                        <small class="form-text text-muted">
+                            URL de la photo de profil (optionnel)
+                        </small>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="DateEmbauche" class="form-label"></label>
+                            <input asp-for="DateEmbauche" type="date" class="form-control" />
+                            <span asp-validation-for="DateEmbauche" class="text-danger"></span>
+                        </div>
+                        
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">&nbsp;</label>
+                            <div class="form-check mt-2">
+                                <input asp-for="EstActif" class="form-check-input" type="checkbox" 
+                                       checked />
+                                <label asp-for="EstActif" class="form-check-label"></label>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="d-flex justify-content-between mt-4">
+                        <a asp-action="Index" class="btn btn-secondary">
+                            <i class="bi bi-x-circle"></i> Annuler
+                        </a>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-save"></i> Enregistrer
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-4">
+        <div class="card bg-light">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="bi bi-info-circle"></i> Informations
+                </h5>
+            </div>
+            <div class="card-body">
+                <h6>Champs obligatoires :</h6>
+                <ul class="small">
+                    <li><strong>Nom</strong> et <strong>Prénom</strong></li>
+                    <li><strong>Email</strong> (doit être unique)</li>
+                </ul>
+                
+                <hr>
+                
+                <h6>Conseils :</h6>
+                <ul class="small">
+                    <li>L'email sera utilisé pour les notifications</li>
+                    <li>Le poste aide à identifier le rôle du membre</li>
+                    <li>La photo de profil améliore l'identification visuelle</li>
+                    <li>Un membre peut être désactivé sans être supprimé</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+}

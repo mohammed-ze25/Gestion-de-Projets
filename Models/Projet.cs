@@ -4,6 +4,7 @@ using GestionProjets.Models.Enums;
 
 namespace GestionProjets.Models
 {
+    [Table("Projets")]
     public class Projet
     {
         public int Id { get; set; }

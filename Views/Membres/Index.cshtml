@@ -1,0 +1,168 @@
+@model IEnumerable<GestionProjets.Models.MembreEquipe>
+@{
+    ViewData["Title"] = "Membres de l'Équipe";
+}
+
+<div class="row mb-4">
+    <div class="col-md-8">
+        <h1>
+            <i class="bi bi-people"></i> Membres de l'Équipe
+        </h1>
+    </div>
+    <div class="col-md-4 text-end">
+        <a asp-action="Create" class="btn btn-primary">
+            <i class="bi bi-person-plus"></i> Ajouter un Membre
+        </a>
+    </div>
+</div>
+
+<!-- Filtres et recherche -->
+<div class="card mb-4">
+    <div class="card-body">
+        <form asp-action="Index" method="get" class="row g-3">
+            <div class="col-md-8">
+                <label class="form-label">Rechercher</label>
+                <input type="text" name="searchString" value="@ViewData["CurrentFilter"]" 
+                       class="form-control" placeholder="Nom, prénom ou email...">
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">&nbsp;</label>
+                <div class="form-check">
+                    <input class="form-check-input" type="checkbox" name="actifsUniquement" 
+                           id="actifsUniquement" value="true" 
+                           checked="@((bool)(ViewData["ActifsUniquement"] ?? true))">
+                    <label class="form-check-label" for="actifsUniquement">
+                        Actifs uniquement
+                    </label>
+                </div>
+            </div>
+            <div class="col-md-2 d-flex align-items-end">
+                <button type="submit" class="btn btn-primary w-100">
+                    <i class="bi bi-search"></i> Filtrer
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Affichage en cartes -->
+@if (Model.Any())
+{
+    <div class="row">
+        @foreach (var membre in Model)
+        {
+            <div class="col-md-4 col-lg-3 mb-4">
+                <div class="card h-100 @(!membre.EstActif ? "border-secondary" : "")">
+                    <div class="card-body text-center">
+                        <!-- Photo de profil -->
+                        @if (!string.IsNullOrEmpty(membre.PhotoUrl))
+                        {
+                            <img src="@membre.PhotoUrl" class="rounded-circle mb-3" 
+                                 style="width: 100px; height: 100px; object-fit: cover;" 
+                                 alt="@membre.NomComplet">
+                        }
+                        else
+                        {
+                            <div class="rounded-circle @(membre.EstActif ? "bg-primary" : "bg-secondary") text-white 
+                                        d-inline-flex align-items-center justify-content-center mb-3" 
+                                 style="width: 100px; height: 100px;">
+                                <span class="fs-1 fw-bold">@membre.Prenom[0]@membre.Nom[0]</span>
+                            </div>
+                        }
+                        
+                        <!-- Nom et statut -->
+                        <h5 class="card-title mb-1">@membre.NomComplet</h5>
+                        <p class="card-text text-muted mb-2">@(membre.Poste ?? "Aucun poste")</p>
+                        
+                        @if (!membre.EstActif)
+                        {
+                            <span class="badge bg-secondary mb-2">Inactif</span>
+                        }
+                        else
+                        {
+                            <span class="badge bg-success mb-2">Actif</span>
+                        }
+                        
+                        <!-- Badge chef de projet -->
+                        @if (membre.ProjetsGeres.Any())
+                        {
+                            <br>
+                            <span class="badge bg-info">
+                                <i class="bi bi-star-fill"></i> Chef de Projet
+                            </span>
+                        }
+                        
+                        <!-- Email -->
+                        <p class="card-text small text-muted mt-2">
+                            <i class="bi bi-envelope"></i> @membre.Email
+                        </p>
+                        
+                        <!-- Statistiques -->
+                        <div class="row text-center mt-3 mb-3">
+                            <div class="col-6">
+                                <div class="border-end">
+                                    <h6 class="mb-0">@membre.ProjetsGeres.Count</h6>
+                                    <small class="text-muted">Projets</small>
+                                </div>
+                            </div>
+                            <div class="col-6">
+                                <h6 class="mb-0">@membre.TachesAssignees.Count(t => !t.EstTerminee)</h6>
+                                <small class="text-muted">Tâches</small>
+                            </div>
+                        </div>
+                        
+                        <!-- Actions -->
+                        <div class="d-grid gap-2">
+                            <a asp-action="Details" asp-route-id="@membre.Id" 
+                               class="btn btn-sm btn-outline-primary">
+                                <i class="bi bi-eye"></i> Voir profil
+                            </a>
+                            <div class="btn-group" role="group">
+                                <a asp-action="Edit" asp-route-id="@membre.Id" 
+                                   class="btn btn-sm btn-outline-warning">
+                                    <i class="bi bi-pencil"></i> Modifier
+                                </a>
+                                <button type="button" class="btn btn-sm btn-outline-secondary toggle-actif"
+                                        data-membre-id="@membre.Id" data-est-actif="@membre.EstActif">
+                                    <i class="bi bi-toggle-@(membre.EstActif ? "on" : "off")"></i>
+                                    @(membre.EstActif ? "Désactiver" : "Activer")
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+}
+else
+{
+    <div class="alert alert-info">
+        <i class="bi bi-info-circle"></i> Aucun membre trouvé. 
+        <a asp-action="Create">Ajoutez votre premier membre</a> !
+    </div>
+}
+
+@section Scripts {
+    <script>
+        $(document).ready(function() {
+            $('.toggle-actif').click(function() {
+                const membreId = $(this).data('membre-id');
+                const button = $(this);
+                
+                $.ajax({
+                    url: '/Membres/ToggleActif/' + membreId,
+                    type: 'POST',
+                    success: function(response) {
+                        if (response.success) {
+                            location.reload();
+                        }
+                    },
+                    error: function() {
+                        alert('Erreur lors de la modification du statut');
+                    }
+                });
+            });
+        });
+    </script>
+}

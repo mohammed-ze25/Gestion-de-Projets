@@ -1,0 +1,142 @@
+@model GestionProjets.Models.MembreEquipe
+@{
+    ViewData["Title"] = "Modifier le Membre";
+}
+
+<div class="row mb-4">
+    <div class="col-12">
+        <h1>
+            <i class="bi bi-pencil"></i> Modifier le Membre
+        </h1>
+        <p class="text-muted">@Model.NomComplet</p>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-body">
+                <form asp-action="Edit" method="post">
+                    <input type="hidden" asp-for="Id" />
+                    
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+                    
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="Nom" class="form-label"></label>
+                            <input asp-for="Nom" class="form-control" />
+                            <span asp-validation-for="Nom" class="text-danger"></span>
+                        </div>
+                        
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="Prenom" class="form-label"></label>
+                            <input asp-for="Prenom" class="form-control" />
+                            <span asp-validation-for="Prenom" class="text-danger"></span>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label asp-for="Email" class="form-label"></label>
+                        <div class="input-group">
+                            <span class="input-group-text">
+                                <i class="bi bi-envelope"></i>
+                            </span>
+                            <input asp-for="Email" type="email" class="form-control" />
+                        </div>
+                        <span asp-validation-for="Email" class="text-danger"></span>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label asp-for="Poste" class="form-label"></label>
+                        <input asp-for="Poste" class="form-control" />
+                        <span asp-validation-for="Poste" class="text-danger"></span>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label asp-for="PhotoUrl" class="form-label"></label>
+                        <div class="input-group">
+                            <span class="input-group-text">
+                                <i class="bi bi-image"></i>
+                            </span>
+                            <input asp-for="PhotoUrl" type="url" class="form-control" />
+                        </div>
+                        <span asp-validation-for="PhotoUrl" class="text-danger"></span>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="DateEmbauche" class="form-label"></label>
+                            <input asp-for="DateEmbauche" type="date" class="form-control" />
+                            <span asp-validation-for="DateEmbauche" class="text-danger"></span>
+                        </div>
+                        
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">&nbsp;</label>
+                            <div class="form-check mt-2">
+                                <input asp-for="EstActif" class="form-check-input" type="checkbox" />
+                                <label asp-for="EstActif" class="form-check-label"></label>
+                            </div>
+                            @if (!Model.EstActif)
+                            {
+                                <small class="text-warning">
+                                    <i class="bi bi-exclamation-triangle"></i> 
+                                    Ce membre est actuellement inactif
+                                </small>
+                            }
+                        </div>
+                    </div>
+                    
+                    <div class="d-flex justify-content-between mt-4">
+                        <a asp-action="Details" asp-route-id="@Model.Id" class="btn btn-secondary">
+                            <i class="bi bi-x-circle"></i> Annuler
+                        </a>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-save"></i> Enregistrer les modifications
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-header bg-light">
+                <h5 class="mb-0">Aperçu</h5>
+            </div>
+            <div class="card-body text-center">
+                @if (!string.IsNullOrEmpty(Model.PhotoUrl))
+                {
+                    <img src="@Model.PhotoUrl" class="rounded-circle mb-3" 
+                         style="width: 120px; height: 120px; object-fit: cover;" 
+                         alt="@Model.NomComplet">
+                }
+                else
+                {
+                    <div class="rounded-circle bg-primary text-white 
+                                d-inline-flex align-items-center justify-content-center mb-3" 
+                         style="width: 120px; height: 120px;">
+                        <span class="fs-1 fw-bold">@Model.Prenom[0]@Model.Nom[0]</span>
+                    </div>
+                }
+                
+                <h5>@Model.NomComplet</h5>
+                <p class="text-muted">@(Model.Poste ?? "Aucun poste")</p>
+                
+                <hr>
+                
+                <dl class="row mb-0 text-start">
+                    <dt class="col-sm-6">Projets :</dt>
+                    <dd class="col-sm-6">@Model.ProjetsGeres.Count</dd>
+                    
+                    <dt class="col-sm-6">Tâches :</dt>
+                    <dd class="col-sm-6">@Model.TachesAssignees.Count</dd>
+                </dl>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+}
