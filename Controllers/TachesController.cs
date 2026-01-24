@@ -222,22 +222,52 @@ namespace GestionProjets.Controllers
         }
 
         // POST: Taches/ToggleTerminee/5
-        [HttpPost]
-        public async Task<IActionResult> ToggleTerminee(int id)
+[HttpPost]
+[ValidateAntiForgeryToken]
+public async Task<IActionResult> ToggleTerminee(int id, string returnUrl = null)
+{
+    var tache = await _context.Taches.FindAsync(id);
+    if (tache == null)
+    {
+        return NotFound();
+    }
+
+    tache.EstTerminee = !tache.EstTerminee;
+    tache.Statut = tache.EstTerminee ? StatutTache.Terminee : StatutTache.EnCours;
+    
+    await _context.SaveChangesAsync();
+    
+    TempData["Success"] = tache.EstTerminee 
+        ? "Tâche marquée comme terminée !" 
+        : "Tâche marquée comme non terminée !";
+
+    // Si returnUrl est fourni, rediriger vers cette URL
+    if (!string.IsNullOrEmpty(returnUrl))
+    {
+        return Redirect(returnUrl);
+    }
+
+    // Sinon, rediriger vers Details
+    return RedirectToAction(nameof(Details), new { id = id });
+}
+
+    // POST: Taches/ToggleTermineeAjax/5 (pour les appels AJAX)
+    [HttpPost]
+    public async Task<IActionResult> ToggleTermineeAjax(int id)
+    {
+        var tache = await _context.Taches.FindAsync(id);
+        if (tache == null)
         {
-            var tache = await _context.Taches.FindAsync(id);
-            if (tache == null)
-            {
-                return NotFound();
-            }
-
-            tache.EstTerminee = !tache.EstTerminee;
-            tache.Statut = tache.EstTerminee ? StatutTache.Terminee : StatutTache.EnCours;
-            
-            await _context.SaveChangesAsync();
-
-            return Json(new { success = true, estTerminee = tache.EstTerminee });
+            return NotFound();
         }
+
+        tache.EstTerminee = !tache.EstTerminee;
+        tache.Statut = tache.EstTerminee ? StatutTache.Terminee : StatutTache.EnCours;
+        
+        await _context.SaveChangesAsync();
+
+        return Json(new { success = true, estTerminee = tache.EstTerminee });
+    }
 
         private bool TacheExists(int id)
         {

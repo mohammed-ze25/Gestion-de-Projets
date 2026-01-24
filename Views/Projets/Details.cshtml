@@ -282,7 +282,7 @@
                 const checkbox = $(this);
                 
                 $.ajax({
-                    url: '/Taches/ToggleTerminee/' + tacheId,
+                    url: '/Taches/ToggleTermineeAjax/' + tacheId,
                     type: 'POST',
                     headers: {
                         'RequestVerificationToken': $('input[name="__RequestVerificationToken"]').val()

@@ -1,0 +1,355 @@
+@model GestionProjets.Models.StatistiquesViewModel
+@{
+    ViewData["Title"] = "Statistiques";
+}
+
+<div class="row mb-4">
+    <div class="col-md-8">
+        <h1>
+            <i class="bi bi-graph-up"></i> Statistiques et Analyses
+        </h1>
+        <p class="text-muted">Vue d'ensemble des performances et métriques clés</p>
+    </div>
+    <div class="col-md-4 text-end">
+        <a asp-controller="Home" asp-action="Index" class="btn btn-secondary">
+            <i class="bi bi-arrow-left"></i> Retour au Dashboard
+        </a>
+    </div>
+</div>
+
+<!-- KPIs Budget -->
+<div class="row mb-4">
+    <div class="col-md-6">
+        <div class="card bg-primary text-white">
+            <div class="card-body">
+                <h5 class="card-title">
+                    <i class="bi bi-cash-stack"></i> Budget Total Alloué
+                </h5>
+                <h2 class="display-4">@Model.BudgetTotal.ToString("N2") DH</h2>
+                <p class="mb-0">Somme des budgets de tous les projets</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card bg-info text-white">
+            <div class="card-body">
+                <h5 class="card-title">
+                    <i class="bi bi-calculator"></i> Budget Moyen par Projet
+                </h5>
+                <h2 class="display-4">@Model.BudgetMoyen.ToString("N2") DH</h2>
+                <p class="mb-0">Moyenne des budgets alloués</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Graphiques -->
+<div class="row mb-4">
+    <!-- Projets par statut -->
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header bg-light">
+                <h5 class="mb-0">
+                    <i class="bi bi-pie-chart"></i> Répartition des Projets par Statut
+                </h5>
+            </div>
+            <div class="card-body">
+                <canvas id="projetsParStatutChart" height="250"></canvas>
+            </div>
+            <div class="card-footer">
+                <small class="text-muted">
+                    Total : @Model.NombreProjetsParStatut.Sum(s => s.Nombre) projet(s)
+                </small>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Tâches par priorité -->
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header bg-light">
+                <h5 class="mb-0">
+                    <i class="bi bi-bar-chart"></i> Répartition des Tâches par Priorité
+                </h5>
+            </div>
+            <div class="card-body">
+                <canvas id="tachesParPrioriteChart" height="250"></canvas>
+            </div>
+            <div class="card-footer">
+                <small class="text-muted">
+                    Total : @Model.NombreTachesParPriorite.Sum(s => s.Nombre) tâche(s)
+                </small>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Évolution des tâches -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header bg-light">
+                <h5 class="mb-0">
+                    <i class="bi bi-graph-up-arrow"></i> Évolution des Tâches Terminées (6 derniers mois)
+                </h5>
+            </div>
+            <div class="card-body">
+                <canvas id="tachesParMoisChart" height="100"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Tableaux -->
+<div class="row mb-4">
+    <!-- Top 5 membres productifs -->
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header bg-light">
+                <h5 class="mb-0">
+                    <i class="bi bi-trophy"></i> Top 5 Membres les Plus Productifs
+                </h5>
+            </div>
+            <div class="card-body">
+                @if (Model.Top5MembresProductifs.Any())
+                {
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead>
+                                <tr>
+                                    <th>#</th>
+                                    <th>Membre</th>
+                                    <th>Tâches terminées</th>
+                                    <th>Taux de complétion</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @for (int i = 0; i < Model.Top5MembresProductifs.Count; i++)
+                                {
+                                    var membre = Model.Top5MembresProductifs[i];
+                                    <tr>
+                                        <td>
+                                            @if (i == 0)
+                                            {
+                                                <i class="bi bi-trophy-fill text-warning fs-5"></i>
+                                            }
+                                            else if (i == 1)
+                                            {
+                                                <i class="bi bi-trophy-fill text-secondary fs-5"></i>
+                                            }
+                                            else if (i == 2)
+                                            {
+                                                <i class="bi bi-trophy-fill" style="color: #cd7f32;"></i>
+                                            }
+                                            else
+                                            {
+                                                <span>@(i + 1)</span>
+                                            }
+                                        </td>
+                                        <td>
+                                            <a asp-controller="Membres" asp-action="Details" asp-route-id="@membre.Membre.Id">
+                                                @membre.Membre.NomComplet
+                                            </a>
+                                            <br>
+                                            <small class="text-muted">@membre.Membre.Poste</small>
+                                        </td>
+                                        <td>
+                                            <strong>@membre.NombreTachesTerminees</strong> / @membre.NombreTachesTotales
+                                        </td>
+                                        <td>
+                                            <div class="progress" style="height: 20px;">
+                                                <div class="progress-bar @(membre.TauxCompletion >= 80 ? "bg-success" : membre.TauxCompletion >= 50 ? "bg-warning" : "bg-danger")" 
+                                                     role="progressbar" 
+                                                     style="width: @membre.TauxCompletion%">
+                                                    @membre.TauxCompletion.ToString("F0")%
+                                                </div>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+                else
+                {
+                    <p class="text-muted text-center my-4">Aucune donnée disponible</p>
+                }
+            </div>
+        </div>
+    </div>
+    
+    <!-- Projets en retard -->
+    <div class="col-md-6">
+        <div class="card border-danger">
+            <div class="card-header bg-danger text-white">
+                <h5 class="mb-0">
+                    <i class="bi bi-exclamation-triangle"></i> Projets en Retard
+                </h5>
+            </div>
+            <div class="card-body">
+                @if (Model.ProjetsEnRetard.Any())
+                {
+                    <div class="list-group list-group-flush">
+                        @foreach (var projet in Model.ProjetsEnRetard)
+                        {
+                            var joursRetard = (DateTime.Now - projet.DateFinPrevue!.Value).Days;
+                            <a asp-controller="Projets" asp-action="Details" asp-route-id="@projet.Id" 
+                               class="list-group-item list-group-item-action list-group-item-danger">
+                                <div class="d-flex w-100 justify-content-between">
+                                    <h6 class="mb-1">@projet.Nom</h6>
+                                    <small class="text-danger">
+                                        <i class="bi bi-clock"></i> @joursRetard jour(s) de retard
+                                    </small>
+                                </div>
+                                <p class="mb-1">
+                                    <small>
+                                        Chef : @(projet.ChefProjet?.NomComplet ?? "Non assigné")
+                                    </small>
+                                </p>
+                                <small>
+                                    Échéance : @projet.DateFinPrevue.Value.ToString("dd/MM/yyyy")
+                                </small>
+                            </a>
+                        }
+                    </div>
+                }
+                else
+                {
+                    <div class="alert alert-success mb-0">
+                        <i class="bi bi-check-circle"></i> Aucun projet en retard ! Excellent travail !
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    
+    <script>
+        // Données pour les graphiques
+        const projetsParStatutData = @Html.Raw(Json.Serialize(Model.NombreProjetsParStatut));
+        const tachesParPrioriteData = @Html.Raw(Json.Serialize(Model.NombreTachesParPriorite));
+        const tachesParMoisData = @Html.Raw(Json.Serialize(Model.TachesTermineesParMois));
+        
+        // Couleurs
+        const couleursProjets = {
+            'Planification': '#6c757d',
+            'EnCours': '#0d6efd',
+            'EnPause': '#ffc107',
+            'Termine': '#198754',
+            'Annule': '#dc3545'
+        };
+        
+        const couleursPriorites = {
+            'Basse': '#198754',
+            'Moyenne': '#ffc107',
+            'Haute': '#fd7e14',
+            'Critique': '#dc3545'
+        };
+        
+        // Graphique Projets par Statut (Pie/Doughnut)
+        const ctxProjets = document.getElementById('projetsParStatutChart').getContext('2d');
+        new Chart(ctxProjets, {
+            type: 'doughnut',
+            data: {
+                labels: projetsParStatutData.map(d => d.statut),
+                datasets: [{
+                    data: projetsParStatutData.map(d => d.nombre),
+                    backgroundColor: projetsParStatutData.map(d => couleursProjets[d.statut] || '#6c757d'),
+                    borderWidth: 2,
+                    borderColor: '#fff'
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'bottom'
+                    },
+                    tooltip: {
+                        callbacks: {
+                            label: function(context) {
+                                const total = context.dataset.data.reduce((a, b) => a + b, 0);
+                                const percentage = ((context.parsed / total) * 100).toFixed(1);
+                                return context.label + ': ' + context.parsed + ' (' + percentage + '%)';
+                            }
+                        }
+                    }
+                }
+            }
+        });
+        
+        // Graphique Tâches par Priorité (Bar)
+        const ctxTaches = document.getElementById('tachesParPrioriteChart').getContext('2d');
+        new Chart(ctxTaches, {
+            type: 'bar',
+            data: {
+                labels: tachesParPrioriteData.map(d => d.priorite),
+                datasets: [{
+                    label: 'Nombre de tâches',
+                    data: tachesParPrioriteData.map(d => d.nombre),
+                    backgroundColor: tachesParPrioriteData.map(d => couleursPriorites[d.priorite] || '#6c757d'),
+                    borderWidth: 1
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        display: false
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        ticks: {
+                            stepSize: 1
+                        }
+                    }
+                }
+            }
+        });
+        
+        // Graphique Tâches par Mois (Line)
+        const ctxMois = document.getElementById('tachesParMoisChart').getContext('2d');
+        new Chart(ctxMois, {
+            type: 'line',
+            data: {
+                labels: tachesParMoisData.map(d => d.mois),
+                datasets: [{
+                    label: 'Tâches terminées',
+                    data: tachesParMoisData.map(d => d.nombre),
+                    borderColor: '#0d6efd',
+                    backgroundColor: 'rgba(13, 110, 253, 0.1)',
+                    tension: 0.4,
+                    fill: true,
+                    pointRadius: 5,
+                    pointHoverRadius: 7
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        display: false
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        ticks: {
+                            stepSize: 1
+                        }
+                    }
+                }
+            }
+        });
+    </script>
+}

@@ -179,7 +179,7 @@ else
                 const checkbox = $(this);
                 
                 $.ajax({
-                    url: '/Taches/ToggleTerminee/' + tacheId,
+                    url: '/Taches/ToggleTermineeAjax/' + tacheId,
                     type: 'POST',
                     success: function(response) {
                         if (response.success) {
